@@ -10,14 +10,59 @@ let currentPaymentStudentId = null;
 let appPassword     = localStorage.getItem('ae_app_password') || 'drif';
 let isAuthenticated = sessionStorage.getItem('ae_authenticated') === 'true';
 
+// ── FIREBASE CLOUD CONFIG (For multi-device sync) ──
+// Replace values below with your Firebase Project credentials to sync across all phones & PCs!
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "auto-ecole-drif.firebaseapp.com",
+  projectId: "auto-ecole-drif",
+  storageBucket: "auto-ecole-drif.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abc123def456"
+};
+
+let db = null;
+let isCloudActive = false;
+
 // ── INIT ──────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  initCloudDatabase();
   checkAuthentication();
   setDate();
   setDefaultRegDate();
   updateDashboard();
   renderTable();
 });
+
+function initCloudDatabase() {
+  if (typeof firebase !== 'undefined' && firebaseConfig.projectId && !firebaseConfig.projectId.includes('YOUR_PROJECT')) {
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      isCloudActive = true;
+      console.log('⚡ Firebase Cloud DB Connected!');
+
+      // Listen for real-time changes from all devices (phones, tablets, PCs)
+      db.collection('students').onSnapshot(snapshot => {
+        const cloudData = [];
+        snapshot.forEach(doc => {
+          cloudData.push(doc.data());
+        });
+        if (cloudData.length > 0) {
+          students = cloudData;
+          localStorage.setItem('ae_students', JSON.stringify(students));
+          updateDashboard();
+          renderTable();
+          if (document.getElementById('section-finance')?.classList.contains('active')) renderFinancePage();
+        }
+      }, err => {
+        console.warn('Firebase sync warning:', err);
+      });
+    } catch (e) {
+      console.error('Firebase init failed:', e);
+    }
+  }
+}
 
 function checkAuthentication() {
   const loginScreen = document.getElementById('login-screen');
@@ -207,7 +252,7 @@ function addStudent(e) {
     showToast('✅ Élève inscrit avec succès', 'success');
   }
 
-  saveData();
+  saveData(student);
   editingId = null;
   resetForm();
   showSection('students');
@@ -226,8 +271,9 @@ function closeModal() {
 
 function confirmDelete() {
   if (!deleteTargetId) return;
-  students = students.filter(s => s.id !== deleteTargetId);
-  saveData();
+  const targetId = deleteTargetId;
+  students = students.filter(s => s.id !== targetId);
+  saveData(null, targetId);
   closeModal();
   renderTable();
   updateDashboard();
@@ -475,8 +521,20 @@ function updateDashboard() {
 }
 
 // ── HELPERS ───────────────────────────────────────────
-function saveData() {
+function saveData(studentToSync = null, deleteId = null) {
   localStorage.setItem('ae_students', JSON.stringify(students));
+
+  if (isCloudActive && db) {
+    if (deleteId) {
+      db.collection('students').doc(String(deleteId)).delete().catch(console.error);
+    } else if (studentToSync) {
+      db.collection('students').doc(String(studentToSync.id)).set(studentToSync).catch(console.error);
+    } else {
+      students.forEach(s => {
+        db.collection('students').doc(String(s.id)).set(s).catch(console.error);
+      });
+    }
+  }
 }
 
 function formatDate(dateStr) {
@@ -599,7 +657,7 @@ function addPaymentEntry() {
     student.payment = 'unpaid';
   }
 
-  saveData();
+  saveData(student);
   renderPaymentModal(student);
   renderTable();
   updateDashboard();
@@ -624,7 +682,7 @@ function deletePaymentEntry(studentId, idx) {
     student.payment = 'unpaid';
   }
 
-  saveData();
+  saveData(student);
   renderPaymentModal(student);
   renderTable();
   updateDashboard();
