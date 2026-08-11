@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto École Drif — Système de Gestion des Élèves</title>
+  <meta name="description" content="Système de gestion et d'inscription des élèves d'une auto-école" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- GLOBAL LOGIN SCREEN -->
+  <div class="login-screen" id="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon-lg">🚗</div>
+        <h2>Auto École</h2>
+        <p>Système de Gestion & d'Administration</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="login-pass">Mot de passe d'accès</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="login-pass" placeholder="Entrez le mot de passe..." required autofocus />
+            <button type="button" class="toggle-pass-btn" onclick="togglePassVisibility()">👁️</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-full">
+          🔓 Se connecter
+        </button>
+      </form>
+      
+      <div class="login-footer">
+        <span>École de conduite · Accès sécurisé</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚗</div>
+      <div class="logo-text">
+        <span class="logo-title">Auto École</span>
+        <span class="logo-sub">Système de gestion</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" id="nav-dashboard" onclick="showSection('dashboard')">
+        <span class="nav-icon">📊</span>
+        <span>Tableau de bord</span>
+      </button>
+      <button class="nav-item" id="nav-students" onclick="showSection('students')">
+        <span class="nav-icon">👥</span>
+        <span>Élèves</span>
+      </button>
+      <button class="nav-item" id="nav-finance" onclick="showSection('finance')">
+        <span class="nav-icon">💰</span>
+        <span>Recettes</span>
+      </button>
+      <button class="nav-item" id="nav-add" onclick="showSection('add')">
+        <span class="nav-icon">➕</span>
+        <span>Inscrire un élève</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost" onclick="changeAppPassword()" style="width:100%; margin-bottom:8px; justify-content:center; font-size:12px;" title="Changer le mot de passe">🔑 Mot de passe</button>
+      <button class="btn btn-ghost" onclick="handleLogout()" style="width:100%; justify-content:center; color:var(--red); font-size:12px;" title="Déconnexion">🚪 Déconnexion</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="main">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="topbar-title" id="page-title">Tableau de bord</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="current-date"></div>
+        <div class="topbar-avatar">A</div>
+      </div>
+    </header>
+
+    <!-- ======================== DASHBOARD ======================== -->
+    <section class="section active" id="section-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card stat-blue">
+          <div class="stat-icon">👥</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">Total élèves</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-paid">0</div>
+            <div class="stat-label">Frais payés</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+        <div class="stat-card stat-orange">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-unpaid">0</div>
+            <div class="stat-label">Non payés</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+        <div class="stat-card stat-purple">
+          <div class="stat-icon">🗓️</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-this-month">0</div>
+            <div class="stat-label">Inscrits ce mois</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+      </div>
+
+
+
+      <!-- License breakdown -->
+      <div class="dashboard-row">
+        <div class="card">
+          <h2 class="card-title">Répartition des permis</h2>
+          <div class="license-bars" id="license-bars">
+            <div class="empty-state-small">Aucune donnée pour le moment</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Dernières inscriptions</h2>
+          <div class="recent-list" id="recent-list">
+            <div class="empty-state-small">Aucun élève pour le moment</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== RECETTES / CAISSE ======================== -->
+    <section class="section" id="section-finance">
+      <div class="stats-grid">
+        <div class="stat-card stat-green">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-info">
+            <div class="stat-value stat-value-money" id="recette-page-today">0 MAD</div>
+            <div class="stat-label">Recettes aujourd'hui</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+        <div class="stat-card stat-teal">
+          <div class="stat-icon">📅</div>
+          <div class="stat-info">
+            <div class="stat-value stat-value-money" id="recette-page-week">0 MAD</div>
+            <div class="stat-label">Recettes cette semaine</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+        <div class="stat-card stat-purple">
+          <div class="stat-icon">🗓️</div>
+          <div class="stat-info">
+            <div class="stat-value stat-value-money" id="recette-page-month">0 MAD</div>
+            <div class="stat-label">Recettes ce mois</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+        <div class="stat-card stat-orange">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-info">
+            <div class="stat-value stat-value-money" id="recette-page-year">0 MAD</div>
+            <div class="stat-label">Recettes cette année</div>
+          </div>
+          <div class="stat-wave"></div>
+        </div>
+      </div>
+
+      <!-- Transactions Toolbar & Table -->
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-finance-input" placeholder="Rechercher par nom d'élève ou note..." oninput="filterTransactions()" />
+        </div>
+        <div class="filter-group">
+          <select id="filter-finance-period" onchange="filterTransactions()">
+            <option value="all">Toutes les périodes</option>
+            <option value="today">Aujourd'hui</option>
+            <option value="week">Cette semaine</option>
+            <option value="month">Ce mois</option>
+            <option value="year">Cette année</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="students-table" id="transactions-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date du versement</th>
+              <th>Élève</th>
+              <th>Type de permis</th>
+              <th>Montant versé</th>
+              <th>Note / Description</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="transactions-tbody">
+            <tr class="empty-row">
+              <td colspan="7">
+                <div class="empty-state">
+                  <div class="empty-icon">💳</div>
+                  <div>Aucun versement enregistré pour le moment</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================== STUDENTS LIST ======================== -->
+    <section class="section" id="section-students">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Rechercher par nom ou téléphone..." oninput="filterStudents()" />
+        </div>
+        <div class="filter-group">
+          <select id="filter-license" onchange="filterStudents()">
+            <option value="">Tous les permis</option>
+            <option value="A">Permis A</option>
+            <option value="B">Permis B</option>
+            <option value="C">Permis C</option>
+            <option value="D">Permis D</option>
+            <option value="EB">Permis EB</option>
+          </select>
+          <select id="filter-payment" onchange="filterStudents()">
+            <option value="">Tous les statuts</option>
+            <option value="paid">Payé</option>
+            <option value="unpaid">Non payé</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="showSection('add')">+ Inscrire un élève</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="students-table" id="students-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nom complet</th>
+              <th>Téléphone</th>
+              <th>Date de naissance</th>
+              <th>Type de permis</th>
+              <th>Date d'inscription</th>
+              <th>Statut paiement</th>
+              <th>Versé / Restant</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody">
+            <tr class="empty-row">
+              <td colspan="9">
+                <div class="empty-state">
+                  <div class="empty-icon">👤</div>
+                  <div>Aucun élève inscrit pour le moment</div>
+                  <button class="btn btn-primary" onclick="showSection('add')">Inscrire le premier élève</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================== ADD STUDENT ======================== -->
+    <section class="section" id="section-add">
+      <div class="form-wrapper">
+        <div class="form-card">
+          <div class="form-header">
+            <h2>Inscrire un nouvel élève</h2>
+            <p>Saisissez les informations de l'élève pour l'ajouter au système</p>
+          </div>
+
+          <form id="student-form" onsubmit="addStudent(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="first-name">Prénom <span class="required">*</span></label>
+                <input type="text" id="first-name" placeholder="Ex : Mohamed" required />
+              </div>
+              <div class="form-group">
+                <label for="last-name">Nom <span class="required">*</span></label>
+                <input type="text" id="last-name" placeholder="Ex : Ben Ali" required />
+              </div>
+              <div class="form-group">
+                <label for="phone">Téléphone <span class="required">*</span></label>
+                <input type="tel" id="phone" placeholder="0612345678" required />
+              </div>
+              <div class="form-group">
+                <label for="birth-date">Date de naissance <span class="required">*</span></label>
+                <input type="date" id="birth-date" required />
+              </div>
+              <div class="form-group">
+                <label for="license-type">Type de permis <span class="required">*</span></label>
+                <select id="license-type" required>
+                  <option value="">Choisir le type de permis</option>
+                  <option value="A">Permis A — Moto</option>
+                  <option value="B">Permis B — Voiture</option>
+                  <option value="C">Permis C — Camion</option>
+                  <option value="D">Permis D — Bus</option>
+                  <option value="EB">Permis EB — Remorque</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="reg-date">Date d'inscription <span class="required">*</span></label>
+                <input type="date" id="reg-date" required />
+              </div>
+              <div class="form-group">
+                <label for="montant-total">Montant total (MAD)</label>
+                <input type="number" id="montant-total" placeholder="Ex : 3000" min="0" step="1" />
+              </div>
+              <div class="form-group full-width">
+                <label>Statut paiement <span class="required">*</span></label>
+                <div class="payment-toggle">
+                  <label class="toggle-option">
+                    <input type="radio" name="payment" value="paid" id="pay-paid" />
+                    <span class="toggle-btn paid">✅ Payé</span>
+                  </label>
+                  <label class="toggle-option">
+                    <input type="radio" name="payment" value="unpaid" id="pay-unpaid" checked />
+                    <span class="toggle-btn unpaid">⏳ Non payé</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" onclick="resetForm()">Annuler</button>
+              <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+                <span class="btn-text">💾 Enregistrer l'élève</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- DELETE MODAL -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-icon">🗑️</div>
+      <h3>Supprimer l'élève</h3>
+      <p>Êtes-vous sûr de vouloir supprimer cet élève ? Cette action est irréversible.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT HISTORY MODAL -->
+  <div class="modal-overlay pay-modal-overlay" id="payment-modal-overlay" onclick="closePaymentModal()">
+    <div class="modal pay-modal" onclick="event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h3 id="payment-modal-title">Historique des paiements</h3>
+        <button class="btn-icon" onclick="closePaymentModal()" title="Fermer">✕</button>
+      </div>
+
+      <!-- Summary -->
+      <div class="pay-summary">
+        <div class="pay-sum-item">
+          <span class="pay-sum-label">Total dû</span>
+          <span class="pay-sum-value" id="pay-sum-total">0 MAD</span>
+        </div>
+        <div class="pay-sum-divider"></div>
+        <div class="pay-sum-item">
+          <span class="pay-sum-label">Versé</span>
+          <span class="pay-sum-value green" id="pay-sum-verse">0 MAD</span>
+        </div>
+        <div class="pay-sum-divider"></div>
+        <div class="pay-sum-item">
+          <span class="pay-sum-label">Restant</span>
+          <span class="pay-sum-value orange" id="pay-sum-restant">0 MAD</span>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="pay-progress-track">
+        <div class="pay-progress-fill" id="pay-progress-fill"></div>
+        <span class="pay-progress-pct" id="pay-progress-pct">0%</span>
+      </div>
+
+      <!-- History list -->
+      <div class="pay-history-list" id="payment-history-list">
+        <div class="empty-state-small">Aucun paiement enregistré</div>
+      </div>
+
+      <!-- Add payment form -->
+      <div class="pay-add-form">
+        <h4 class="pay-add-title">➕ Ajouter un versement</h4>
+        <div class="pay-form-row">
+          <div class="pay-form-field">
+            <label>Date</label>
+            <input type="date" id="new-pay-date" />
+          </div>
+          <div class="pay-form-field">
+            <label>Montant (MAD)</label>
+            <input type="number" id="new-pay-amount" placeholder="Ex : 500" min="1" step="1" />
+          </div>
+          <div class="pay-form-field" style="flex:2">
+            <label>Note (optionnel)</label>
+            <input type="text" id="new-pay-note" placeholder="Ex : Acompte, 2ème versement..." />
+          </div>
+          <button class="btn btn-primary" onclick="addPaymentEntry()" style="align-self:flex-end">
+            💾 Enregistrer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
