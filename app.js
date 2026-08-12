@@ -10,57 +10,41 @@ let currentPaymentStudentId = null;
 let appPassword     = localStorage.getItem('ae_app_password') || 'drif';
 let isAuthenticated = sessionStorage.getItem('ae_authenticated') === 'true';
 
-// ── FIREBASE CLOUD CONFIG (For multi-device sync) ──
-// Replace values below with your Firebase Project credentials to sync across all phones & PCs!
-const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "auto-ecole-drif.firebaseapp.com",
-  projectId: "auto-ecole-drif",
-  storageBucket: "auto-ecole-drif.appspot.com",
-  messagingSenderId: "123456789",
-  appId: "1:123456789:web:abc123def456"
-};
-
-let db = null;
-let isCloudActive = false;
+// ── FIREBASE CLOUD DATABASE (Multi-Device Live Sync) ──
+const FIREBASE_DB_URL = "https://auto-ecole-71152-default-rtdb.firebaseio.com/students.json";
+let isSyncing = false;
 
 // ── INIT ──────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  initCloudDatabase();
   checkAuthentication();
   setDate();
   setDefaultRegDate();
   updateDashboard();
   renderTable();
+  loadCloudData();
+  
+  // Realtime polling sync across all phones & PCs every 3 seconds
+  setInterval(loadCloudData, 3000);
 });
 
-function initCloudDatabase() {
-  if (typeof firebase !== 'undefined' && firebaseConfig.projectId && !firebaseConfig.projectId.includes('YOUR_PROJECT')) {
-    try {
-      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-      db = firebase.firestore();
-      isCloudActive = true;
-      console.log('⚡ Firebase Cloud DB Connected!');
-
-      // Listen for real-time changes from all devices (phones, tablets, PCs)
-      db.collection('students').onSnapshot(snapshot => {
-        const cloudData = [];
-        snapshot.forEach(doc => {
-          cloudData.push(doc.data());
-        });
-        if (cloudData.length > 0) {
-          students = cloudData;
-          localStorage.setItem('ae_students', JSON.stringify(students));
-          updateDashboard();
-          renderTable();
-          if (document.getElementById('section-finance')?.classList.contains('active')) renderFinancePage();
-        }
-      }, err => {
-        console.warn('Firebase sync warning:', err);
-      });
-    } catch (e) {
-      console.error('Firebase init failed:', e);
+async function loadCloudData() {
+  if (isSyncing) return;
+  try {
+    const res = await fetch(FIREBASE_DB_URL);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data !== null) {
+      const cloudStudents = Array.isArray(data) ? data : Object.values(data);
+      if (JSON.stringify(cloudStudents) !== JSON.stringify(students)) {
+        students = cloudStudents;
+        localStorage.setItem('ae_students', JSON.stringify(students));
+        updateDashboard();
+        renderTable();
+        if (document.getElementById('section-finance')?.classList.contains('active')) renderFinancePage();
+      }
     }
+  } catch (err) {
+    console.warn('Cloud sync offline:', err);
   }
 }
 
@@ -521,19 +505,20 @@ function updateDashboard() {
 }
 
 // ── HELPERS ───────────────────────────────────────────
-function saveData(studentToSync = null, deleteId = null) {
+async function saveData() {
   localStorage.setItem('ae_students', JSON.stringify(students));
 
-  if (isCloudActive && db) {
-    if (deleteId) {
-      db.collection('students').doc(String(deleteId)).delete().catch(console.error);
-    } else if (studentToSync) {
-      db.collection('students').doc(String(studentToSync.id)).set(studentToSync).catch(console.error);
-    } else {
-      students.forEach(s => {
-        db.collection('students').doc(String(s.id)).set(s).catch(console.error);
-      });
-    }
+  isSyncing = true;
+  try {
+    await fetch(FIREBASE_DB_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(students)
+    });
+  } catch (err) {
+    console.warn('Cloud save error:', err);
+  } finally {
+    setTimeout(() => { isSyncing = false; }, 1000);
   }
 }
 
